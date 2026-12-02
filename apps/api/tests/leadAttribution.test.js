@@ -188,3 +188,14 @@ describe("kurs: filialda format söndürülə bilər", () => {
     expect(src).toContain("hideIndividual: Boolean(p.hideIndividual),");
   });
 });
+
+describe("kurs: filialda qrup / fərdi tərkib yazısı", () => {
+  it("modeldə 3 dilli groupLabel / individualLabel var və sihirbaz onları ötürür", async () => {
+    const { Course } = await import("#models");
+    expect(Course.schema.path("pricing").schema.path("groupLabel.az")).toBeTruthy();
+    expect(Course.schema.path("pricing").schema.path("individualLabel.az")).toBeTruthy();
+    const src = fs.readFileSync("controllers/courseComposer.js", "utf8");
+    expect(src).toContain("groupLabel: b.pricing?.groupLabel || undefined,");
+    expect(src).toContain('groupLabel: p.groupLabel || "",');
+  });
+});

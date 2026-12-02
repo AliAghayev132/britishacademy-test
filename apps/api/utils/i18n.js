@@ -20,7 +20,7 @@ export const LOCALIZED_FIELDS = {
     "seo.keywords", "faq.$.question", "faq.$.answer", "info.$.label", "info.$.value", "customPricing.$.label",
     "customPricing.$.value", "features.$.title", "features.$.text", "content.$.heading", "content.$.body",
     "content.$.items", "content.$.definitions.$.term", "content.$.definitions.$.description",
-    "pricing.$.note",
+    "pricing.$.note", "pricing.$.groupLabel", "pricing.$.individualLabel",
   ],
   CourseCategory: [
     "name", "description", "lead", "seo.metaTitle", "seo.metaDescription", "seo.keywords",

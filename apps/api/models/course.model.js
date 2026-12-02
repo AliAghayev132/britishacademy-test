@@ -40,6 +40,10 @@ const branchPriceSchema = new Schema(
     // Filialda bu format TƏKLİF OLUNMUR — kartda sütun göstərilmir, qiyməti
     // hesablara («…-dan AZN», qiymətlər cədvəli) düşmür. Məs. danışıq klubunda
     // bəzi filiallarda fərdi dərs yoxdur.
+    // Kartda «Qrup» / «Fərdi» başlığının altındakı yazı (məs. «3–7 nəfər»).
+    // Boşdursa: qrup üçün kursun groupSize-ı, fərdi üçün «1 nəfər».
+    groupLabel: localizedField(),
+    individualLabel: localizedField(),
     hideGroup: { type: Boolean, default: false },
     hideIndividual: { type: Boolean, default: false },
   },

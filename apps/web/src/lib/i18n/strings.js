@@ -150,6 +150,7 @@ export const STRINGS = {
     "common.mapSoon": "Xəritə buraya əlavə olunacaq",
     // Price cards
     "price.group": "3–6 nəfər",
+    "price.people": "nəfər",
     "price.individual": "Fərdi",
     "price.onePerson": "1 nəfər",
     "price.day": "Gündüz",
@@ -472,6 +473,7 @@ export const STRINGS = {
     "common.faq": "Frequently asked questions",
     "common.mapSoon": "The map will be added here",
     "price.group": "3–6 people",
+    "price.people": "people",
     "price.individual": "Individual",
     "price.onePerson": "1 person",
     "price.day": "Daytime",
@@ -782,6 +784,7 @@ export const STRINGS = {
     "common.faq": "Часто задаваемые вопросы",
     "common.mapSoon": "Карта будет добавлена здесь",
     "price.group": "3–6 человек",
+    "price.people": "человек",
     "price.individual": "Индивидуально",
     "price.onePerson": "1 человек",
     "price.day": "Днём",

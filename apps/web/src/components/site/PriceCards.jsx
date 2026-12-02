@@ -38,13 +38,19 @@ function PriceCell({ v }) {
   return <td>{typeof v === "number" && v > 0 ? <>{v} <i>{t("svc.perMonth")}</i></> : "—"}</td>;
 }
 
-function BranchPriceCard({ p, cc }) {
+function BranchPriceCard({ p, cc, groupSize }) {
   const t = useT();
   const locale = useLocale();
   const b = p.branch;
   // Sütun göstərilir: admin söndürməyibsə VƏ qiyməti yazılıbsa.
   const showGroup = !p.hideGroup && hasPrice(p.group);
   const showIndividual = !p.hideIndividual && hasPrice(p.individual);
+  // Başlıq altındakı tərkib: filialın öz yazısı → kursun Qrup min/max → defolt.
+  const min = groupSize?.min;
+  const max = groupSize?.max;
+  const groupText =
+    p.groupLabel || (min && max ? `${min === max ? min : `${min}–${max}`} ${t("price.people")}` : t("price.group"));
+  const individualText = p.individualLabel || t("price.onePerson");
   return (
     <div className="ba-pricecard" style={{ "--c": cc }}>
       <div className="ba-pricecard-head">
@@ -56,8 +62,8 @@ function BranchPriceCard({ p, cc }) {
           <thead>
             <tr>
               <th scope="col"><span className="ba-sr">{t("price.time")}</span></th>
-              {showGroup && <th scope="col">{t("price.groupLabel")} <span>{t("price.group")}</span></th>}
-              {showIndividual && <th scope="col">{t("price.individual")} <span>{t("price.onePerson")}</span></th>}
+              {showGroup && <th scope="col">{t("price.groupLabel")} <span>{groupText}</span></th>}
+              {showIndividual && <th scope="col">{t("price.individual")} <span>{individualText}</span></th>}
             </tr>
           </thead>
           <tbody>
@@ -100,7 +106,7 @@ export function PriceCards({ course }) {
   return (
     <div className="ba-pricegrid">
       {course.pricing.map((p, i) => (
-        <BranchPriceCard key={i} p={p} cc={CC[i % CC.length]} />
+        <BranchPriceCard key={i} p={p} cc={CC[i % CC.length]} groupSize={course.groupSize} />
       ))}
     </div>
   );

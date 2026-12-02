@@ -67,7 +67,7 @@ const emptyCourse = () => ({
 
 const emptyRow = (branch = "") => ({
   branch,
-  pricing: { group: { day: "", evening: "" }, individual: { day: "", evening: "" }, note: "", hideGroup: false, hideIndividual: false },
+  pricing: { group: { day: "", evening: "" }, individual: { day: "", evening: "" }, note: "", groupLabel: "", individualLabel: "", hideGroup: false, hideIndividual: false },
 });
 
 /** Lokallaşdırılmış dəyərin hansısa dilində mətn varmı? */
@@ -145,6 +145,8 @@ export function CourseWizard({ item, onClose }) {
           group: { day: r.pricing?.group?.day ?? "", evening: r.pricing?.group?.evening ?? "" },
           individual: { day: r.pricing?.individual?.day ?? "", evening: r.pricing?.individual?.evening ?? "" },
           note: r.pricing?.note || "",
+          groupLabel: r.pricing?.groupLabel || "",
+          individualLabel: r.pricing?.individualLabel || "",
           hideGroup: Boolean(r.pricing?.hideGroup),
           hideIndividual: Boolean(r.pricing?.hideIndividual),
         },
@@ -225,6 +227,8 @@ export function CourseWizard({ item, onClose }) {
           group: { day: num(r.pricing.group.day), evening: num(r.pricing.group.evening) },
           individual: { day: num(r.pricing.individual.day), evening: num(r.pricing.individual.evening) },
           note: r.pricing.note || undefined,
+          groupLabel: r.pricing.groupLabel || undefined,
+          individualLabel: r.pricing.individualLabel || undefined,
           hideGroup: !!r.pricing.hideGroup,
           hideIndividual: !!r.pricing.hideIndividual,
         },
@@ -458,6 +462,19 @@ export function CourseWizard({ item, onClose }) {
                     {!r.pricing.hideGroup && <Field label="Qrup · axşam"><NumberInput value={r.pricing.group.evening} onChange={(e) => patchPricing(ri, "group", "evening", e.target.value)} /></Field>}
                     {!r.pricing.hideIndividual && <Field label="Fərdi · gündüz"><NumberInput value={r.pricing.individual.day} onChange={(e) => patchPricing(ri, "individual", "day", e.target.value)} /></Field>}
                     {!r.pricing.hideIndividual && <Field label="Fərdi · axşam"><NumberInput value={r.pricing.individual.evening} onChange={(e) => patchPricing(ri, "individual", "evening", e.target.value)} /></Field>}
+                  </div>
+                  {/* Kartda «Qrup» / «Fərdi» sözünün altındakı yazı. */}
+                  <div className="mt-3 grid grid-cols-2 gap-3">
+                    {!r.pricing.hideGroup && (
+                      <Field label="Qrup tərkibi" info={`3 dildə — kartda «Qrup» altında. Boş qalsa: ${course.groupSize.min || 3}–${course.groupSize.max || 6} nəfər (Əsas məlumat → Qrup min/max)`}>
+                        <LocalizedInput value={r.pricing.groupLabel} onChange={(v) => patchRow(ri, { pricing: { ...r.pricing, groupLabel: v } })} />
+                      </Field>
+                    )}
+                    {!r.pricing.hideIndividual && (
+                      <Field label="Fərdi tərkibi" info="3 dildə — kartda «Fərdi» altında. Boş qalsa: 1 nəfər">
+                        <LocalizedInput value={r.pricing.individualLabel} onChange={(v) => patchRow(ri, { pricing: { ...r.pricing, individualLabel: v } })} />
+                      </Field>
+                    )}
                   </div>
                   {r.pricing.hideGroup && r.pricing.hideIndividual && (
                     <p className="text-xs text-amber-600">Hər iki format söndürülüb — kartda yalnız filial adı və qeyd görünəcək.</p>

@@ -59,3 +59,22 @@ describe("filialda format söndürülə bilər (məs. danışıq klubunda fərdi
     expect(prices).toContain(".filter((p) => !p?.[hidden])");
   });
 });
+
+describe("«Qrup» / «Fərdi» altındakı tərkib yazısı idarə olunur", () => {
+  const wizard = fs.readFileSync("src/app/(protected)/dashboard/_forms/CourseWizard.jsx", "utf8");
+
+  it("filialda «Qrup tərkibi» / «Fərdi tərkibi» sahələri var və göndərilir", () => {
+    expect(wizard).toContain('label="Qrup tərkibi"');
+    expect(wizard).toContain('label="Fərdi tərkibi"');
+    expect(wizard).toContain("groupLabel: r.pricing.groupLabel || undefined,");
+  });
+
+  it("kart: filialın yazısı → kursun Qrup min/max → defolt", () => {
+    expect(cards).toContain("p.groupLabel ||");
+    expect(cards).toContain('t("price.people")');
+    expect(cards).toContain('const individualText = p.individualLabel || t("price.onePerson");');
+    expect(cards).toContain("groupSize={course.groupSize}");
+    // Sabit «3–6 nəfər» artıq birbaşa başlığa yazılmır.
+    expect(cards).not.toContain('<span>{t("price.group")}</span>');
+  });
+});
