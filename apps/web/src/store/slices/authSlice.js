@@ -55,8 +55,15 @@ const dropLegacySession = () => {
   if (stored && ('accessToken' in stored || 'refreshToken' in stored)) {
     clearStoredAuth()
   }
-  if (/(?:^|;\s*)token=/.test(document.cookie)) {
-    document.cookie = 'token=; path=/; max-age=0; SameSite=Lax'
+  // Cookie bloklanıbsa (brauzer ayarı) document.cookie XƏTA atır. Bu kod modul
+  // yüklənəndə işləyir — tutulmasa bütün saytın JS-i çökür, müraciət formaları
+  // açılmırdı.
+  try {
+    if (/(?:^|;\s*)token=/.test(document.cookie)) {
+      document.cookie = 'token=; path=/; max-age=0; SameSite=Lax'
+    }
+  } catch {
+    /* cookie əlçatmazdır — köhnə token da yoxdur */
   }
   return getStoredAuth()
 }

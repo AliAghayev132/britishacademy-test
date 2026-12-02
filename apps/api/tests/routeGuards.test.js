@@ -29,6 +29,7 @@ const OPEN_BY_DESIGN = {
   "/lookups": "ad/id cütləri — hamısı public saytda görünür; ölkə/filial əhatəsi tətbiq olunur",
   "/leads/:id/status": "müraciətin növünə görə controller-də yoxlanılır (leads / leads-abroad)",
   "/leads/export": "siyahı kimi controller-də yoxlanılır (leads / leads-abroad, denySection)",
+  "/leads/channel-summary": "siyahı kimi controller-də yoxlanılır (leads / leads-abroad, denySection)",
 };
 
 /** Generic CRUD marşrutları — qoruma `adminController`-dədir (denySection). */

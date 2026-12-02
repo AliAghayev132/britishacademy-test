@@ -14,135 +14,181 @@ import { PRIVACY } from "../src/app/(public)/mexfilik-siyaseti/content.js";
 import { ROUTE_SLUGS } from "../src/lib/i18n/routes.js";
 
 /**
- * MÜRACİƏTİN REKLAM MƏNBƏYİ (Google Ads atribusiyası) — sayt tərəfi.
+ * MÜRACİƏTİN REKLAM MƏNBƏYİ — sayt tərəfi.
  *
- * Tələb: müraciət hansı kampaniya / açar söz / reklam qrupundan gəlibsə,
- * müraciətlə BİRLİKDƏ serverə getsin və istifadəçi bir neçə səhifə gəzsə də
- * itməsin. Brauzerdə saxlamaq yalnız razılıqla.
+ * Mənbə İLK SƏHİFƏDƏ tutulur və iki toxunuş saxlanılır: first (heç vaxt
+ * dəyişmir) və last (sonuncu birbaşa olmayan gəliş). 90 gün, cookie +
+ * localStorage, hər ziyarətçidə (razılıq gözlənilmir, «Rədd et» silir).
  *
- * Əvvəl açılış parametrləri yalnız anonim ziyarət hadisəsinə yazılırdı
- * (track.js) — açar söz və reklam qrupu heç oxunmurdu, müraciətin öz
- * qeydində isə reklam məlumatı yox idi.
+ * Əvvəlki nasazlıqlar: razılıqsız ziyarətçidə mənbə yalnız açıq vərəqdə
+ * qalırdı (yeni vərəqdə / tam yüklənmədə itirdi); gbraid / wbraid / fbclid
+ * oxunmurdu; birbaşa gələn müraciət mənbəsiz yazılırdı («Məlum deyil»).
  */
 
 const NOW = 1_800_000_000_000;
 
-function fakeWindow({ url = "https://britishacademy.az/", referrer = "" } = {}) {
+/** Brauzer: localStorage + sadə cookie qabı. `cookies: false` — cookie bloklanıb. */
+function fakeWindow({ url = "https://britishacademy.az/", referrer = "", cookies = true, storage = true } = {}) {
   const store = new Map();
+  const jar = new Map();
   const u = new URL(url);
   globalThis.window = {
-    location: { search: u.search, pathname: u.pathname, hostname: u.hostname },
+    location: { search: u.search, pathname: u.pathname, hostname: u.hostname, protocol: u.protocol },
     document: { referrer },
-    localStorage: {
-      getItem: (k) => (store.has(k) ? store.get(k) : null),
-      setItem: (k, v) => store.set(k, String(v)),
-      removeItem: (k) => store.delete(k),
+    get localStorage() {
+      if (!storage) throw new Error("blocked");
+      return {
+        getItem: (k) => (store.has(k) ? store.get(k) : null),
+        setItem: (k, v) => store.set(k, String(v)),
+        removeItem: (k) => store.delete(k),
+      };
     },
     dispatchEvent: () => true,
   };
-  return store;
+  globalThis.document = {
+    get cookie() {
+      if (!cookies) throw new Error("blocked");
+      return [...jar].map(([k, v]) => `${k}=${v}`).join("; ");
+    },
+    set cookie(str) {
+      if (!cookies) throw new Error("blocked");
+      const [pair, ...attrs] = str.split("; ");
+      const [k, v] = [pair.slice(0, pair.indexOf("=")), pair.slice(pair.indexOf("=") + 1)];
+      if (attrs.some((a) => a === "Max-Age=0")) jar.delete(k);
+      else jar.set(k, v);
+    },
+  };
+  return { store, jar };
 }
 
-/** Yeni səhifə yüklənməsi — eyni brauzer (localStorage qalır), yaddaş sıfırlanır. */
-function reload(store, { url, referrer = "" }) {
+/** Yeni səhifə yüklənməsi — eyni brauzer (cookie / localStorage qalır), yaddaş sıfırlanır. */
+function reload({ url, referrer = "" }) {
   __resetAttributionForTests();
   const u = new URL(url);
-  window.location = { search: u.search, pathname: u.pathname, hostname: u.hostname };
+  window.location = { search: u.search, pathname: u.pathname, hostname: u.hostname, protocol: u.protocol };
   window.document = { referrer };
-  return store;
 }
 
-const AD_URL =
-  "https://britishacademy.az/kurslar/ingilis-dili?utm_source=google&utm_medium=cpc&utm_campaign=21458930412&utm_term=ingilis%20dili%20kursu&utm_content=158832211044&gclid=Cj0KCQ";
+const SITE = "https://britishacademy.az";
+const AD_URL = `${SITE}/kurslar/ingilis-dili?utm_source=google&utm_medium=cpc&utm_campaign=21458930412&utm_term=ingilis%20dili%20kursu&utm_content=158832211044&matchtype=e&device=m&gclid=Cj0KCQ`;
 
 beforeEach(() => __resetAttributionForTests());
 afterEach(() => {
   delete globalThis.window;
+  delete globalThis.document;
 });
 
 describe("açılışda tutma", () => {
-  it("Google Ads parametrləri (açar söz, reklam qrupu daxil) götürülür", () => {
+  it("Google Ads parametrləri (açar söz, reklam qrupu, matchtype, cihaz) götürülür", () => {
     fakeWindow({ url: AD_URL, referrer: "https://www.google.com/" });
     captureAttribution(NOW);
-    expect(getAttribution(NOW)).toEqual({
-      source: "google",
-      medium: "cpc",
-      campaign: "21458930412",
-      term: "ingilis dili kursu",
-      content: "158832211044",
-      gclid: "Cj0KCQ",
-      landing: "/kurslar/ingilis-dili",
-      referrerHost: "google.com",
-      ts: NOW,
+    expect(getAttribution(NOW).last).toEqual({
+      source: "google", medium: "cpc", campaign: "21458930412", term: "ingilis dili kursu",
+      content: "158832211044", matchtype: "e", device: "m", gclid: "Cj0KCQ",
+      landing: "/kurslar/ingilis-dili", referrerHost: "google.com", ts: NOW,
     });
   });
 
-  it("saytdaxili keçid mənbəni silmir (SPA naviqasiyası — yaddaş qalır)", () => {
-    fakeWindow({ url: AD_URL });
+  it("iOS Google Ads klik kodları (gbraid / wbraid) və digər reklam kodları da oxunur", () => {
+    fakeWindow({ url: `${SITE}/?gbraid=GB1&wbraid=WB1&fbclid=FB1&ttclid=TT1&msclkid=MS1` });
     captureAttribution(NOW);
-    window.location = { search: "", pathname: "/elaqe", hostname: "britishacademy.az" };
-    window.document = { referrer: "https://britishacademy.az/kurslar/ingilis-dili" };
-    captureAttribution(NOW + 1000);
-    expect(getAttribution(NOW + 1000)?.campaign).toBe("21458930412");
+    expect(getAttribution(NOW).last).toMatchObject({ gbraid: "GB1", wbraid: "WB1", fbclid: "FB1", ttclid: "TT1", msclkid: "MS1" });
   });
 
-  it("parametr və kənar referer yoxdursa heç nə göndərilmir", () => {
-    fakeWindow({ url: "https://britishacademy.az/" });
+  it("birbaşa gəliş də ilk toxunuş kimi yazılır (server «Birbaşa» göstərir)", () => {
+    fakeWindow({ url: `${SITE}/` });
     captureAttribution(NOW);
-    expect(getAttribution(NOW)).toBeUndefined();
-  });
-
-  it("yalnız referer varsa (organik axtarış) — o da yazılır", () => {
-    fakeWindow({ url: "https://britishacademy.az/", referrer: "https://www.google.com/" });
-    captureAttribution(NOW);
-    expect(getAttribution(NOW)).toMatchObject({ referrerHost: "google.com", landing: "/" });
+    expect(getAttribution(NOW)).toEqual({ first: { landing: "/", ts: NOW }, last: undefined });
   });
 });
 
-describe("razılıq", () => {
-  it("razılıq yoxdursa brauzerə HEÇ NƏ yazılmır, yeni yüklənmədə mənbə itir", () => {
-    const store = fakeWindow({ url: AD_URL });
+describe("qəbul testləri (sayt tərəfi)", () => {
+  it("1) /?gclid=TEST123 → başqa səhifə (tam yüklənmə) → klik kodu qalır", () => {
+    fakeWindow({ url: `${SITE}/?gclid=TEST123` });
     captureAttribution(NOW);
-    expect(store.has("ba-attr")).toBe(false);
-    reload(store, { url: "https://britishacademy.az/" });
+    reload({ url: `${SITE}/elaqe`, referrer: `${SITE}/` }); // saytdaxili keçid
+    captureAttribution(NOW + 5000);
+    expect(getAttribution(NOW + 5000).last.gclid).toBe("TEST123");
+  });
+
+  it("3) google.com-dan gəlib 3 səhifə gəzəndə mənbə itmir", () => {
+    fakeWindow({ url: `${SITE}/`, referrer: "https://www.google.com/" });
+    captureAttribution(NOW);
+    for (const p of ["/kurslar", "/haqqimizda", "/elaqe"]) {
+      reload({ url: SITE + p, referrer: `${SITE}/` });
+      captureAttribution(NOW + 1000);
+    }
+    expect(getAttribution(NOW + 1000).last.referrerHost).toBe("google.com");
+  });
+
+  it("6) əvvəl reklamdan, sonra birbaşa gəliş → ilk da, son da reklam", () => {
+    fakeWindow({ url: `${SITE}/?gclid=AD1` });
+    captureAttribution(NOW);
+    reload({ url: `${SITE}/` }); // ikinci gəliş — birbaşa
+    captureAttribution(NOW + 864e5);
+    const a = getAttribution(NOW + 864e5);
+    expect(a.first.gclid).toBe("AD1");
+    expect(a.last.gclid).toBe("AD1");
+  });
+
+  it("7) cookie və localStorage bloklanıb → xəta yoxdur, mənbə bu vərəqdə qalır", () => {
+    fakeWindow({ url: `${SITE}/?gclid=X`, cookies: false, storage: false });
+    expect(() => captureAttribution(NOW)).not.toThrow();
+    expect(getAttribution(NOW).last.gclid).toBe("X");
+  });
+});
+
+describe("toxunuşlar", () => {
+  it("ilk toxunuş heç vaxt dəyişmir, son — hər yeni reklam / kənar gəlişdə", () => {
+    fakeWindow({ url: `${SITE}/`, referrer: "https://l.instagram.com/" });
+    captureAttribution(NOW);
+    reload({ url: `${SITE}/?utm_source=google&utm_medium=cpc&utm_campaign=999` });
     captureAttribution(NOW + 1000);
-    expect(getAttribution(NOW + 1000)).toBeUndefined();
+    const a = getAttribution(NOW + 1000);
+    expect(a.first.referrerHost).toBe("l.instagram.com");
+    expect(a.last).toMatchObject({ campaign: "999" });
+    expect(a.last.term).toBeUndefined(); // köhnə klikin açar sözü qarışmır
   });
 
-  it("razılıq verildikdə yaddaşdakı mənbə saxlanılır və günlər sonra da müraciətə gedir", () => {
-    const store = fakeWindow({ url: AD_URL });
+  it("cookie-də saxlanılır (90 gün, SameSite=Lax) — yeni vərəqdə də oxunur", () => {
+    const { jar, store } = fakeWindow({ url: AD_URL });
     captureAttribution(NOW);
-    setConsent("granted");
-    expect(getConsent()).toBe("granted");
-    expect(store.has("ba-attr")).toBe(true);
-
-    const later = NOW + 10 * 864e5;
-    reload(store, { url: "https://britishacademy.az/" });
-    captureAttribution(later);
-    expect(getAttribution(later)?.campaign).toBe("21458930412");
+    expect(jar.has("ba_attr")).toBe(true);
+    store.clear(); // localStorage təmizlənsə də cookie kifayətdir
+    reload({ url: `${SITE}/` });
+    expect(getAttribution(NOW + 864e5).last.campaign).toBe("21458930412");
   });
 
-  it("30 gündən köhnə qeyd nəzərə alınmır", () => {
-    const store = fakeWindow({ url: AD_URL });
-    setConsent("granted");
+  it("90 gündən köhnə toxunuş nəzərə alınmır", () => {
+    fakeWindow({ url: AD_URL });
     captureAttribution(NOW);
-    reload(store, { url: "https://britishacademy.az/" });
+    reload({ url: `${SITE}/` });
     expect(getAttribution(NOW + ATTRIBUTION_TTL + 1)).toBeUndefined();
   });
+});
 
-  it("rədd ediləndə saxlanılan qeyd silinir", () => {
-    const store = fakeWindow({ url: AD_URL });
-    setConsent("granted");
+describe("banner seçimi", () => {
+  it("razılıq gözlənilmir — seçim etməyəndə də saxlanılır", () => {
+    const { store } = fakeWindow({ url: AD_URL });
+    captureAttribution(NOW);
+    expect(getConsent()).toBeNull();
+    expect(store.has("ba-attr")).toBe(true);
+  });
+
+  it("«Rədd et» saxlananı silir və bir daha yazılmır", () => {
+    const { store, jar } = fakeWindow({ url: AD_URL });
     captureAttribution(NOW);
     setConsent("denied");
     expect(store.has("ba-attr")).toBe(false);
-    expect(getConsent()).toBe("denied");
+    expect(jar.has("ba_attr")).toBe(false);
+    reload({ url: `${SITE}/?gclid=NEW` });
+    captureAttribution(NOW + 1000);
+    expect(store.has("ba-attr")).toBe(false);
+    expect(getAttribution(NOW + 1000).last.gclid).toBe("NEW"); // bu vərəqdə qalır
   });
-});
 
-describe("seçimi dəyişmək (məxfilik səhifəsi)", () => {
-  it("sıfırlananda həm seçim, həm saxlanılan mənbə silinir — banner yenidən çıxır", () => {
-    const store = fakeWindow({ url: AD_URL });
+  it("«Seçimi dəyiş» həm seçimi, həm saxlananı silir", () => {
+    const { store } = fakeWindow({ url: AD_URL });
     setConsent("granted");
     captureAttribution(NOW);
     resetConsent();
@@ -152,26 +198,6 @@ describe("seçimi dəyişmək (məxfilik səhifəsi)", () => {
   });
 });
 
-describe("son reklam kliki qalib gəlir", () => {
-  it("yeni reklam kliki köhnəni əvəz edir", () => {
-    const store = fakeWindow({ url: AD_URL });
-    setConsent("granted");
-    captureAttribution(NOW);
-    reload(store, { url: "https://britishacademy.az/?utm_source=google&utm_medium=cpc&utm_campaign=999" });
-    captureAttribution(NOW + 1000);
-    expect(getAttribution(NOW + 1000)).toMatchObject({ campaign: "999" });
-    expect(getAttribution(NOW + 1000).term).toBeUndefined(); // köhnə klikin açar sözü qarışmır
-  });
-
-  it("reklamdan sonra organik axtarışla qayıtmaq reklamı silmir", () => {
-    const store = fakeWindow({ url: AD_URL });
-    setConsent("granted");
-    captureAttribution(NOW);
-    reload(store, { url: "https://britishacademy.az/", referrer: "https://www.google.com/" });
-    captureAttribution(NOW + 1000);
-    expect(getAttribution(NOW + 1000)?.campaign).toBe("21458930412");
-  });
-});
 
 describe("bağlantılar", () => {
   const read = (p) => fs.readFileSync(p, "utf8");
@@ -252,7 +278,7 @@ describe("Excel ixracı", () => {
       Telefon: "+994501112233", // mətn kimi — «+» itmir
       "Kurs / maraq": "IELTS", Status: "Qeydiyyatdan keçdi", Forma: "Müraciət formu",
       "Reklam mənbəyi": "Google Ads", "Kampaniya adı": "IELTS — Bakı", "Kampaniya ID": "214",
-      "Açar söz": "ielts kursu", "Reklam qrupu": "158",
+      "Açar söz": "ielts kursu", "Reklam qrupu ID": "158",
     });
   });
 

@@ -37,6 +37,7 @@ export function bakuDateTime(value) {
 export function leadExportRows(items, { labels = {}, campaignName = {} } = {}) {
   return (items || []).map((l) => {
     const a = l.attribution || {};
+    const f = l.firstTouch || {};
     return {
       Tarix: bakuDateTime(l.createdAt),
       Ad: l.name || "",
@@ -51,12 +52,23 @@ export function leadExportRows(items, { labels = {}, campaignName = {} } = {}) {
       "Kampaniya adı": a.campaign ? campaignName[a.campaign] || "" : "",
       "Kampaniya ID": a.campaign || "",
       "Açar söz": a.term || "",
-      "Reklam qrupu": a.content || "",
+      "Reklam qrupu adı": a.content ? campaignName[a.content] || "" : "",
+      "Reklam qrupu ID": a.content || "",
       utm_source: a.source || "",
       utm_medium: a.medium || "",
       "Google klik kodu (gclid)": a.gclid || "",
+      gbraid: a.gbraid || "",
+      wbraid: a.wbraid || "",
+      fbclid: a.fbclid || "",
+      matchtype: a.matchtype || "",
+      device: a.device || "",
       "Açılış səhifəsi": a.landing || "",
       "Gəldiyi sayt": a.referrerHost || "",
+      "İlk toxunuş — mənbə": f.channel ? labels.channel?.[f.channel] || f.channel : "",
+      "İlk toxunuş — utm_source": f.source || "",
+      "İlk toxunuş — kampaniya": f.campaign || "",
+      "İlk toxunuş — gəldiyi sayt": f.referrerHost || "",
+      "İlk toxunuş — vaxt": f.capturedAt ? bakuDateTime(f.capturedAt) : "",
       Qeyd: l.message || "",
       "Operator qeydi": l.note || "",
       "Kim işləyib": [l.handledBy?.firstName, l.handledBy?.lastName].filter(Boolean).join(" "),

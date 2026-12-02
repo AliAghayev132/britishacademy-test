@@ -12,7 +12,7 @@ export const PRIVACY = {
   az: {
     title: "Məxfilik siyasəti",
     lead: "British Academy saytında hansı məlumatların toplandığı, nə üçün istifadə edildiyi və bu barədə hansı hüquqlarınızın olduğu.",
-    updated: "Son yenilənmə: 2 noyabr 2026",
+    updated: "Son yenilənmə: 2 dekabr 2026",
     sections: [
       {
         h: "Hansı məlumatları toplayırıq",
@@ -33,7 +33,7 @@ export const PRIVACY = {
       {
         h: "Brauzerdə nə saxlanılır",
         p: [
-          "Reklam mənbəyi brauzerinizdə (localStorage) yalnız «Qəbul et» seçdikdə və 30 gün müddətinə saxlanılır. «Rədd et» seçsəniz cihazınıza heç nə yazılmır; mənbə yalnız açıq vərəqdə qalır və vərəq bağlandıqda silinir.",
+          "Sayta ilk və sonuncu dəfə hansı reklamdan və ya saytdan gəldiyiniz brauzerinizdə (cookie və localStorage) 90 gün saxlanılır. «Rədd et» seçsəniz saxlanan silinir və bir daha yazılmır; mənbə yalnız açıq vərəqdə qalır və vərəq bağlandıqda silinir.",
           "Seçiminiz də brauzerdə yadda saxlanılır ki, banner hər dəfə görünməsin. Seçimi aşağıdakı düymə ilə istənilən vaxt dəyişə bilərsiniz.",
           "Reklamların effektivliyini ölçmək üçün saytda reklam platformalarının pikselləri işləyir — OpenAI və Google (məsələn, Google Tag Manager vasitəsilə). Onlar sayta baxış, cihaz və brauzer məlumatlarını toplayır və öz kukilərini həmin şirkətlərin məxfilik siyasətinə uyğun saxlayır.",
         ],
@@ -49,7 +49,7 @@ export const PRIVACY = {
       {
         h: "Nə qədər saxlanılır",
         p: [
-          "Müraciət məlumatları müraciətiniz üzrə əməkdaşlıq davam etdiyi müddətdə və Azərbaycan Respublikasının qanunvericiliyinin tələb etdiyi müddət ərzində saxlanılır. Reklam mənbəyi brauzerinizdə 30 gündən sonra nəzərə alınmır.",
+          "Müraciət məlumatları müraciətiniz üzrə əməkdaşlıq davam etdiyi müddətdə və Azərbaycan Respublikasının qanunvericiliyinin tələb etdiyi müddət ərzində saxlanılır. Reklam mənbəyi brauzerinizdə 90 gündən sonra nəzərə alınmır.",
         ],
       },
       {
@@ -70,7 +70,7 @@ export const PRIVACY = {
   en: {
     title: "Privacy policy",
     lead: "What information the British Academy website collects, why we use it and what rights you have.",
-    updated: "Last updated: 2 November 2026",
+    updated: "Last updated: 2 December 2026",
     sections: [
       {
         h: "What we collect",
@@ -91,7 +91,7 @@ export const PRIVACY = {
       {
         h: "What is stored in your browser",
         p: [
-          "The ad source is stored in your browser (localStorage) only if you choose “Accept”, and for 30 days. If you choose “Decline”, nothing is written to your device; the source stays only in the open tab and is removed when the tab is closed.",
+          "Which ad or website first and last brought you to the site is stored in your browser (cookie and localStorage) for 90 days. If you choose “Decline”, it is deleted and not stored again; the source stays only in the open tab and is removed when the tab is closed.",
           "Your choice itself is remembered in the browser so the banner does not appear every time. You can change it at any time with the button below.",
           "To measure how well our ads work, the site runs advertising pixels from OpenAI and Google (for example via Google Tag Manager). They collect page views and device and browser information, and keep their own cookies under those companies’ privacy policies.",
         ],
@@ -107,7 +107,7 @@ export const PRIVACY = {
       {
         h: "How long we keep it",
         p: [
-          "Enquiry data is kept while we work with you on your enquiry and for as long as the laws of the Republic of Azerbaijan require. The ad source in your browser is ignored after 30 days.",
+          "Enquiry data is kept while we work with you on your enquiry and for as long as the laws of the Republic of Azerbaijan require. The ad source in your browser is ignored after 90 days.",
         ],
       },
       {
@@ -128,7 +128,7 @@ export const PRIVACY = {
   ru: {
     title: "Политика конфиденциальности",
     lead: "Какие данные собирает сайт British Academy, для чего мы их используем и какие у вас есть права.",
-    updated: "Последнее обновление: 2 ноября 2026",
+    updated: "Последнее обновление: 2 декабря 2026",
     sections: [
       {
         h: "Какие данные мы собираем",
@@ -149,7 +149,7 @@ export const PRIVACY = {
       {
         h: "Что хранится в браузере",
         p: [
-          "Источник рекламы сохраняется в вашем браузере (localStorage) только если вы выбрали «Принять», и на 30 дней. Если вы выбрали «Отклонить», на устройство ничего не записывается; источник остаётся только в открытой вкладке и удаляется при её закрытии.",
+          "С какой рекламы или сайта вы впервые и в последний раз пришли на сайт, хранится в вашем браузере (cookie и localStorage) 90 дней. Если вы выбрали «Отклонить», сохранённое удаляется и больше не записывается; источник остаётся только в открытой вкладке и удаляется при её закрытии.",
           "Ваш выбор тоже запоминается в браузере, чтобы баннер не появлялся каждый раз. Изменить его можно в любой момент кнопкой ниже.",
           "Для оценки эффективности рекламы на сайте работают пиксели рекламных платформ — OpenAI и Google (например, через Google Tag Manager). Они собирают данные о просмотрах страниц, устройстве и браузере и хранят собственные cookie в соответствии с политиками конфиденциальности этих компаний.",
         ],
@@ -165,7 +165,7 @@ export const PRIVACY = {
       {
         h: "Сколько хранятся данные",
         p: [
-          "Данные заявки хранятся, пока продолжается работа по вашей заявке, и в течение срока, установленного законодательством Азербайджанской Республики. Источник рекламы в браузере не учитывается по истечении 30 дней.",
+          "Данные заявки хранятся, пока продолжается работа по вашей заявке, и в течение срока, установленного законодательством Азербайджанской Республики. Источник рекламы в браузере не учитывается по истечении 90 дней.",
         ],
       },
       {

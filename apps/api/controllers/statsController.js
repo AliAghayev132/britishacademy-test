@@ -239,7 +239,7 @@ const campaignStats = asyncHandler(async (req, res) => {
     channels: channels.map((r) => ({ channel: r._id, leads: r.leads, enrolled: r.enrolled })),
     campaigns: campaigns.map((r) => ({ id: r._id, name: names[r._id] || "", channel: r.channel, leads: r.leads, enrolled: r.enrolled })),
     terms: terms.map((r) => ({ term: r._id, campaign: r.campaign, campaignName: names[r.campaign] || "", leads: r.leads, enrolled: r.enrolled })),
-    adGroups: adGroups.map((r) => ({ id: r._id, campaign: r.campaign, campaignName: names[r.campaign] || "", leads: r.leads, enrolled: r.enrolled })),
+    adGroups: adGroups.map((r) => ({ id: r._id, name: names[r._id] || "", campaign: r.campaign, campaignName: names[r.campaign] || "", leads: r.leads, enrolled: r.enrolled })),
   });
 });
 

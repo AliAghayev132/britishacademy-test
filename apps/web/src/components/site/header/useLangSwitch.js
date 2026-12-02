@@ -20,7 +20,11 @@ export default function useLangSwitch() {
   const go = useCallback(
     (l) => {
       if (l === locale) return;
-      document.cookie = `lang=${l}; path=/; max-age=${60 * 60 * 24 * 365}`;
+      try {
+        document.cookie = `lang=${l}; path=/; max-age=${60 * 60 * 24 * 365}`;
+      } catch {
+        /* cookie bloklanıb — dil yenə də ünvanın prefiksindən gəlir */
+      }
       // withLocale həm prefiksi qoyur, həm slug-u hədəf dilə çevirir
       // (/en/contact → /ru/kontakty).
       const target = withLocale(l, base);

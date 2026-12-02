@@ -21,10 +21,19 @@ const attributionSchema = new Schema(
     campaign: { type: String, trim: true, maxlength: 150 },  // utm_campaign — çox vaxt {campaignid}
     term: { type: String, trim: true, maxlength: 150 },      // utm_term — açar söz ({keyword})
     content: { type: String, trim: true, maxlength: 150 },   // utm_content — reklam qrupu ({adgroupid})
+    matchtype: { type: String, trim: true, maxlength: 20 },  // açar söz uyğunluğu (e / p / b)
+    device: { type: String, trim: true, maxlength: 20 },     // Google Ads {device}: m / c / t
     gclid: { type: String, trim: true, maxlength: 200 },     // Google klik kodu — oflayn konversiya üçün
+    gbraid: { type: String, trim: true, maxlength: 200 },    // Google klik kodu (iOS, tətbiqdən)
+    wbraid: { type: String, trim: true, maxlength: 200 },    // Google klik kodu (iOS, vebdən)
+    fbclid: { type: String, trim: true, maxlength: 200 },    // Meta linki (reklam da, adi paylaşım da)
+    ttclid: { type: String, trim: true, maxlength: 200 },    // TikTok reklamı
+    msclkid: { type: String, trim: true, maxlength: 200 },   // Microsoft (Bing) reklamı
     landing: { type: String, trim: true, maxlength: 300 },   // reklamdan açılan ilk səhifə
     referrerHost: { type: String, trim: true, maxlength: 120 },
-    capturedAt: { type: Date },                              // reklam klikinin vaxtı
+    capturedAt: { type: Date },                              // toxunuşun (gəlişin) vaxtı
+    // Köhnə müraciət üçün mənbə ziyarət qeydindən bərpa olunubsa — «visit».
+    via: { type: String, enum: ["visit"] },
   },
   { _id: false },
 );
@@ -63,7 +72,10 @@ const leadSchema = new Schema(
     // Page the form was submitted from, for attribution
     pageUrl: { type: String, trim: true, maxlength: 500 },
 
+    // Son BİRBAŞA OLMAYAN toxunuş (yoxdursa ilk) — panelin «Mənbə» sütunu.
     attribution: { type: attributionSchema, default: undefined },
+    // İlk gəliş — heç vaxt dəyişmir (məs. əvvəl reklamdan, sonra axtarışdan gəlib).
+    firstTouch: { type: attributionSchema, default: undefined },
 
     status: { type: String, enum: leadStatus, default: "new" },
     note: { type: String, trim: true, maxlength: 3000 },

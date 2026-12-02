@@ -36,7 +36,7 @@ export function AdCampaignsModal({ isOpen, onClose }) {
   const payload = data?.data;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Kampaniya adları" size="lg">
+    <Modal isOpen={isOpen} onClose={onClose} title="Kampaniya və reklam qrupu adları" size="lg">
       {/* Redaktor açılışdakı TƏZƏ siyahı ilə başlayır — köhnə keşlə başlasa sonradan gələn ID-lər görünməzdi. */}
       {!payload || isFetching ? (
         <QueryState isLoading={isFetching} isError={isError} error={error} onRetry={refetch} />
@@ -84,8 +84,9 @@ function Editor({ payload, onClose }) {
   return (
     <div className="space-y-4">
       <p className="text-sm text-gray-500">
-        Google Ads ünvana kampaniyanın ID-sini yazır. ID-ni Google Ads-dəki kampaniya adı ilə uyğunlaşdırın —
-        müraciətlər siyahısında ad göstəriləcək.
+        Google Ads ünvana kampaniyanın və reklam qrupunun ADINI yox, ID-sini yazır. Hər ID-nin qarşısına Google
+        Ads-dəki adı yazın — müraciətlər siyahısında və statistikada ad göstəriləcək. Müraciətlərdə görünən ID-lər
+        avtomatik siyahıya düşür.
       </p>
 
       {rows.length === 0 ? (
@@ -111,7 +112,7 @@ function Editor({ payload, onClose }) {
                 />
                 {r.seen && (
                   <div className="mt-1 px-1 text-[11px] text-gray-400">
-                    {r.seen.count} müraciət · son {fmtDate(r.seen.lastAt)}
+                    {r.seen.kind === "adgroup" ? "Reklam qrupu" : "Kampaniya"} · {r.seen.count} müraciət · son {fmtDate(r.seen.lastAt)}
                     {r.seen.channel && AD_CHANNEL_BY_KEY[r.seen.channel] && ` · ${AD_CHANNEL_BY_KEY[r.seen.channel].label}`}
                   </div>
                 )}

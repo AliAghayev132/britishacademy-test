@@ -76,6 +76,11 @@ export const adminApi = baseApi.injectEndpoints({
     }),
     // Müraciətlər siyahısının Excel ixracı — siyahı ilə eyni filtrlər, səhifələmə yoxdur.
     // Keşlənmir: hər basışda təzə məlumat.
+    // Müraciətlər siyahısının filtrləri ilə mənbə üzrə say (mənbə filtri nəzərə alınmır).
+    adminLeadChannelSummary: builder.query({
+      query: (params) => ({ url: "/admin/leads/channel-summary", params }),
+      providesTags: [{ type: "Resource", id: "leads" }],
+    }),
     adminLeadsExport: builder.query({
       query: (params) => ({ url: "/admin/leads/export", params }),
       keepUnusedDataFor: 0,
@@ -378,6 +383,7 @@ export const {
   useAdminCampaignStatsQuery,
   useLazyAdminGoogleConversionsQuery,
   useLazyAdminLeadsExportQuery,
+  useAdminLeadChannelSummaryQuery,
   useLinkStatsQuery,
   useResetLinkClicksMutation,
   useAdminGetSettingsQuery,

@@ -26,6 +26,7 @@ import {
   useAdminLookupsQuery,
   useAdCampaignsQuery,
   useLazyAdminLeadsExportQuery,
+  useAdminLeadChannelSummaryQuery,
 } from "@/store";
 
 // Lib
@@ -37,7 +38,8 @@ import { fmtDate, fmtTime, apiErrorMessage } from "@/utils";
 // Local
 import { NativeSelect } from "../_forms/kit";
 import { AdCampaignsModal } from "./AdCampaignsModal";
-import { AD_CHANNELS, AD_CHANNEL_OPTIONS, AD_CHANNEL_BY_KEY } from "./adChannels";
+import { AttributionModal } from "./AttributionModal";
+import { AD_CHANNELS, AD_CHANNEL_OPTIONS, channelOf } from "./adChannels";
 
 const STATUS = [
   { key: "new", label: "Yeni", cls: "bg-blue-100 text-blue-700", color: "#2563EB" },
@@ -85,6 +87,7 @@ export function LeadsView({ abroadOnly = false }) {
   const [source, setSource] = useState("");
   const [channel, setChannel] = useState("");
   const [campaignsOpen, setCampaignsOpen] = useState(false);
+  const [attrLead, setAttrLead] = useState(null); // xam mənbə pəncərəsi
   const [branch, setBranch] = useState("");
   const [course, setCourse] = useState("");
   const [destination, setDestination] = useState("");
@@ -146,6 +149,11 @@ export function LeadsView({ abroadOnly = false }) {
     ...activeFilters,
   });
   const [setStatus] = useAdminLeadStatusMutation();
+  const { data: summaryData } = useAdminLeadChannelSummaryQuery({
+    search: debouncedSearch || undefined,
+    ...activeFilters,
+  });
+  const summary = summaryData?.data?.items || [];
   const [loadExport, { isFetching: exporting }] = useLazyAdminLeadsExportQuery();
 
   // Ekrandakı filtrlərlə eyni müraciətlər — bütün səhifələr birlikdə.
@@ -345,6 +353,31 @@ export function LeadsView({ abroadOnly = false }) {
       </div>
 
 
+      {/* ── Mənbə üzrə xülasə ── seçilmiş tarix / filtrlərlə. Klik — o mənbəyə süz. */}
+      {summary.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold uppercase tracking-wide text-gray-400">Mənbə üzrə</span>
+          {summary.map((r) => {
+            const ch = channelOf(r.channel === "none" ? "legacy" : r.channel);
+            const key = r.channel === "none" ? "legacy" : r.channel;
+            const on = channel === key;
+            return (
+              <button
+                key={r.channel}
+                type="button"
+                onClick={() => setFilter(setChannel)(on ? "" : key)}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition ${ch.cls} ${
+                  on ? "ring-2 ring-[#00157A] ring-offset-1" : "hover:brightness-95"
+                }`}
+              >
+                {ch.label}
+                <span className="tabular-nums opacity-80">{r.count}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
         {isLoading || isError || items.length === 0 ? (
           <QueryState
@@ -438,14 +471,17 @@ export function LeadsView({ abroadOnly = false }) {
                         Atribusiyadan əvvəlki müraciətlərdə kanal yoxdur. */}
                     <td className="hidden px-4 py-3 lg:table-cell">
                       {(() => {
-                        const ch = AD_CHANNEL_BY_KEY[l.attribution?.channel];
+                        // Mənbəsi yazılmamış (köhnə) müraciət — «Birbaşa / köhnə».
+                        const ch = channelOf(l.attribution?.channel);
                         return (
-                          <span
-                            className={`whitespace-nowrap rounded-md px-2 py-1 text-xs font-semibold ${ch ? ch.cls : "bg-gray-50 text-gray-400"}`}
-                            title={l.attribution?.landing ? `Açılış səhifəsi: ${l.attribution.landing}` : undefined}
+                          <button
+                            type="button"
+                            onClick={() => setAttrLead(l)}
+                            className={`whitespace-nowrap rounded-md px-2 py-1 text-xs font-semibold hover:brightness-95 ${ch.cls}`}
+                            title="Xam mənbə məlumatı (ilk və sonuncu toxunuş)"
                           >
-                            {ch ? ch.label : "Məlum deyil"}
-                          </span>
+                            {ch.label}
+                          </button>
                         );
                       })()}
                       <div className="mt-1.5 whitespace-nowrap text-[11px] text-gray-400">
@@ -477,8 +513,19 @@ export function LeadsView({ abroadOnly = false }) {
                     </td>
 
                     {/* utm_content — Google Ads üçün {adgroupid} */}
-                    <td className="hidden px-4 py-3 font-mono text-[11px] text-gray-500 xl:table-cell">
-                      {l.attribution?.content || <span className="font-sans text-sm text-gray-300">—</span>}
+                    <td className="hidden px-4 py-3 xl:table-cell">
+                      {l.attribution?.content ? (
+                        <>
+                          {campaignName[l.attribution.content] && (
+                            <div className="min-w-[8rem] max-w-[12rem] font-medium text-gray-700">
+                              {campaignName[l.attribution.content]}
+                            </div>
+                          )}
+                          <div className="max-w-[12rem] break-all font-mono text-[11px] text-gray-400">{l.attribution.content}</div>
+                        </>
+                      ) : (
+                        <span className="text-sm text-gray-300">—</span>
+                      )}
                     </td>
 
                     {/* Tarix və saat ayrı sətirdə — cədvəl daha oxunaqlı olur */}
@@ -513,6 +560,7 @@ export function LeadsView({ abroadOnly = false }) {
       </div>
 
       <AdCampaignsModal isOpen={campaignsOpen} onClose={() => setCampaignsOpen(false)} />
+      <AttributionModal lead={attrLead} names={campaignName} onClose={() => setAttrLead(null)} />
 
       <Pagination
         page={pagination?.page || 1}

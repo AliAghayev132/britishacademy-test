@@ -20,6 +20,7 @@ export {
   useAdminGetQuery,
   useAdminGetSettingsQuery,
   useAdminImportCoursesMutation,
+  useAdminLeadChannelSummaryQuery,
   useAdminLeadStatusMutation,
   useAdminListQuery,
   useAdminLogFiltersQuery,

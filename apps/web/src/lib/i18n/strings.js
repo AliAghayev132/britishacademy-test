@@ -111,7 +111,7 @@ export const STRINGS = {
     // CTA band / apply button
     // Reklam ölçməsi razılığı (bax lib/attribution.js)
     "consent.title": "Reklam ölçməsi",
-    "consent.text": "Reklam kampaniyalarımızın effektivliyini ölçmək üçün sayta hansı reklamdan gəldiyinizi brauzerinizdə 30 gün saxlamaq istəyirik. Bu məqsədlə ad, telefon kimi şəxsi məlumat toplanmır.",
+    "consent.text": "Reklam kampaniyalarımızın effektivliyini ölçmək üçün sayta hansı reklamdan və ya saytdan gəldiyinizi brauzerinizdə 90 gün saxlayırıq. Ad, telefon kimi şəxsi məlumat bu məqsədlə toplanmır. İstəmirsinizsə «Rədd et» seçin — saxlanan silinəcək.",
     "consent.accept": "Qəbul et",
     "consent.decline": "Rədd et",
     "consent.more": "Ətraflı",
@@ -437,7 +437,7 @@ export const STRINGS = {
     "review.rating": "Rating: {n}/5",
     "meta.aboutDesc": "British Academy — an English UK accredited language centre teaching world languages in Azerbaijan since 2014.",
     "consent.title": "Ad measurement",
-    "consent.text": "To measure how well our ad campaigns work, we'd like to remember in your browser for 30 days which ad brought you here. No personal details such as your name or phone number are collected for this.",
+    "consent.text": "To measure how well our ad campaigns work, we remember in your browser for 90 days which ad or website brought you here. No personal details such as your name or phone number are collected for this. If you'd rather we didn't, choose “Decline” and it will be deleted.",
     "consent.accept": "Accept",
     "consent.decline": "Decline",
     "consent.more": "Learn more",
@@ -748,7 +748,7 @@ export const STRINGS = {
     "review.rating": "Оценка: {n}/5",
     "meta.aboutDesc": "British Academy — аккредитованный English UK языковой центр, обучающий мировым языкам в Азербайджане с 2014 года.",
     "consent.title": "Измерение рекламы",
-    "consent.text": "Чтобы оценивать эффективность наших рекламных кампаний, мы хотим 30 дней хранить в вашем браузере, по какой рекламе вы пришли на сайт. Личные данные, такие как имя или телефон, для этого не собираются.",
+    "consent.text": "Чтобы оценивать эффективность наших рекламных кампаний, мы 90 дней храним в вашем браузере, с какой рекламы или сайта вы пришли. Личные данные, такие как имя или телефон, для этого не собираются. Если вы против — выберите «Отклонить», и сохранённое будет удалено.",
     "consent.accept": "Принять",
     "consent.decline": "Отклонить",
     "consent.more": "Подробнее",

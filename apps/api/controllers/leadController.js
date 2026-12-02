@@ -15,7 +15,7 @@ import {
   cleanIds,
   courseTitleIndex,
   normTitle,
-  sanitizeAttribution,
+  leadAttributionFromBody,
 } from "#utils";
 
 /**
@@ -72,7 +72,7 @@ const createLead = asyncHandler(async (req, res) => {
     // BİRLİKDƏ göndərir. Təmizlənir və kanal (Google Ads, organik …) serverdə
     // hesablanır. Yoxdursa (razılıq verilməyib, başqa vərəqdən qayıdıb) müraciət
     // reklam məlumatısız yazılır — bu, xəta deyil.
-    attribution: sanitizeAttribution(req.body?.attribution),
+    ...leadAttributionFromBody(req.body?.attribution),
   });
 
   ok(res, { id: lead._id }, "Müraciətin qəbul edildi! Tezliklə səninlə əlaqə saxlayacağıq.", 201);
@@ -107,26 +107,37 @@ const createLead = asyncHandler(async (req, res) => {
  * Admin ID-ləri Google Ads-dən əvvəlcədən köçürməyə məcbur deyil: müraciət
  * gəldikcə ID burada görünür, qarşısına ad yazmaq kifayətdir.
  */
-const getAdCampaigns = asyncHandler(async (_req, res) => {
-  const [settings, seen] = await Promise.all([
-    SiteSetting.get(),
-    Lead.aggregate([
-      { $match: { isDeleted: false, "attribution.campaign": { $nin: [null, ""] } } },
-      {
-        $group: {
-          _id: "$attribution.campaign",
-          count: { $sum: 1 },
-          lastAt: { $max: "$createdAt" },
-          channel: { $last: "$attribution.channel" },
-        },
+/** Müraciətlərdə görünən ID-lər: kampaniya (utm_campaign) və ya reklam qrupu (utm_content). */
+const seenIds = (field, extraMatch = {}) =>
+  Lead.aggregate([
+    { $match: { isDeleted: false, [`attribution.${field}`]: { $nin: [null, ""], ...extraMatch } } },
+    {
+      $group: {
+        _id: `$attribution.${field}`,
+        count: { $sum: 1 },
+        lastAt: { $max: "$createdAt" },
+        channel: { $last: "$attribution.channel" },
       },
-      { $sort: { lastAt: -1 } },
-      { $limit: 200 },
-    ]),
+    },
+    { $sort: { lastAt: -1 } },
+    { $limit: 200 },
   ]);
+
+/*
+ * Bir cədvəl həm kampaniya, həm reklam qrupu ID-ləri üçündür — Google Ads-də
+ * ikisi də unikal rəqəmdir, toqquşmur. Reklam qrupu kimi yalnız RƏQƏM olan
+ * utm_content götürülür: digər kampaniyalarda utm_content adi mətndir.
+ */
+const getAdCampaigns = asyncHandler(async (_req, res) => {
+  const [settings, campaigns, adGroups] = await Promise.all([
+    SiteSetting.get(),
+    seenIds("campaign"),
+    seenIds("content", { $regex: /^\d+$/ }),
+  ]);
+  const row = (kind) => (r) => ({ id: r._id, kind, count: r.count, lastAt: r.lastAt, channel: r.channel });
   ok(res, {
     map: (settings.adCampaigns || []).map(({ id, name }) => ({ id, name })),
-    seen: seen.map((r) => ({ id: r._id, count: r.count, lastAt: r.lastAt, channel: r.channel })),
+    seen: [...campaigns.map(row("campaign")), ...adGroups.map(row("adgroup"))],
   });
 });
 

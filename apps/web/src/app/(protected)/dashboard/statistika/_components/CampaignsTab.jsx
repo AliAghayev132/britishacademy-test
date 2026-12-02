@@ -29,7 +29,7 @@ import { fmtNumber, apiErrorMessage } from "@/utils";
 
 // Local
 import { Card, Stat, Table } from "./FunnelTab";
-import { AD_CHANNEL_BY_KEY } from "../../muracietler/adChannels";
+import { channelLabel as labelOf } from "../../muracietler/adChannels";
 
 /**
  * «Reklam» tabı — müraciətlər hansı kanal / kampaniya / açar söz / reklam
@@ -42,7 +42,8 @@ import { AD_CHANNEL_BY_KEY } from "../../muracietler/adChannels";
 
 const PAID = new Set(["google-ads", "meta-ads", "paid-other"]);
 const pct = (a, b) => (b ? `%${Math.round((a / b) * 1000) / 10}` : "—");
-const channelLabel = (k) => (k === "unknown" ? "Məlum deyil" : AD_CHANNEL_BY_KEY[k]?.label || k);
+// Mənbəsi yazılmamış köhnə müraciət («unknown») — «Birbaşa / köhnə».
+const channelLabel = (k) => labelOf(k === "unknown" ? "legacy" : k);
 
 function CampaignCell({ name, id }) {
   return (
@@ -100,7 +101,7 @@ export default function CampaignsTab({ days }) {
         <Card title="Reklam qrupları" icon={Layers} hint="Reklam qrupunun ID-si (Google Ads → Ad groups).">
           <Table
             head={["Reklam qrupu", ...HEAD]}
-            rows={(d.adGroups || []).map((r) => row(<span className="font-mono text-xs" title={r.campaignName || r.campaign}>{r.id}</span>, r))}
+            rows={(d.adGroups || []).map((r) => row(<CampaignCell name={r.name} id={r.id} />, r))}
             empty="Bu dövrdə reklam qrupu məlumatı yoxdur."
           />
         </Card>

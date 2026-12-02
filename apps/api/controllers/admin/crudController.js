@@ -469,4 +469,30 @@ const exportLeads = asyncHandler(async (req, res) => {
   ok(res, { items, truncated, limit: EXPORT_LIMIT });
 });
 
-export { list, getOne, create, update, remove, reorder, exportLeads };
+/**
+ * GET /api/admin/leads/channel-summary — siyahının filtrləri ilə (tarix,
+ * status, filial…) müraciət sayı MƏNBƏ üzrə. Mənbə filtrinin özü nəzərə
+ * alınmır — xülasə bütün mənbələri göstərməlidir, filtr isə birini seçir.
+ */
+const leadChannelSummary = asyncHandler(async (req, res) => {
+  const resource = "leads";
+  const entry = RESOURCES[resource];
+  if (denySection(req, res, resource)) return;
+  const query = { ...req.query };
+  delete query["attribution.channel"];
+  const filter = buildListFilter({ ...req, query }, entry, resource);
+  // `find` — aggregate-dən fərqli olaraq filtrdəki id-ləri (filial, kurs) ObjectId-ə
+  // çevirir; aggregate-də filial süzgəci heç nə tapmazdı.
+  const docs = await entry.model.find(filter).select("attribution.channel").lean();
+  const counts = {};
+  for (const d of docs) {
+    const ch = d.attribution?.channel || "none";
+    counts[ch] = (counts[ch] || 0) + 1;
+  }
+  const items = Object.entries(counts)
+    .map(([channel, count]) => ({ channel, count }))
+    .sort((a, b) => b.count - a.count);
+  ok(res, { items, total: docs.length });
+});
+
+export { list, getOne, create, update, remove, reorder, exportLeads, leadChannelSummary };

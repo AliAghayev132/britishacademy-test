@@ -1,6 +1,13 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import fs from "node:fs";
-import { classifyChannel, sanitizeAttribution, ATTRIBUTION_CHANNELS } from "#utils";
+import {
+  classifyChannel,
+  sanitizeAttribution,
+  leadAttributionFromBody,
+  channelFromVisitSource,
+  ATTRIBUTION_CHANNELS,
+} from "#utils";
+import { attributionFromVisit } from "../scripts/backfillLeadAttribution.js";
 import { Lead } from "#models";
 import { PRIVATE_SETTING_FIELDS } from "../controllers/public/shared.js";
 import { adminSections } from "#constants";
@@ -75,9 +82,13 @@ describe("təmizləmə — açıq endpointdir", () => {
   });
 
   it("yararsız giriş müraciəti sındırmır", () => {
-    for (const bad of [null, undefined, "str", 5, [], {}]) {
+    for (const bad of [null, undefined, "str", 5, []]) {
       expect(sanitizeAttribution(bad)).toBeUndefined();
     }
+    // Boş obyekt = heç bir iz yoxdur = birbaşa gəliş (əvvəl «Məlum deyil» idi).
+    expect(sanitizeAttribution({})).toEqual({ channel: "direct" });
+    // İç-içə obyekt sahəyə yazılmır.
+    expect(sanitizeAttribution({ source: { $gt: "" } })).toEqual({ channel: "direct" });
   });
 
   it("uzun dəyərlər kəsilir, idarə simvolları atılır", () => {
@@ -106,7 +117,7 @@ describe("müraciət modeli və endpoint", () => {
 
   it("müraciət yaradılanda reklam məlumatı təmizlənib yazılır", () => {
     const src = fs.readFileSync("controllers/leadController.js", "utf8");
-    expect(src).toMatch(/attribution: sanitizeAttribution\(req\.body\?\.attribution\)/);
+    expect(src).toContain("...leadAttributionFromBody(req.body?.attribution),");
   });
 
   it("admin siyahısı reklam kanalına görə süzülə bilir", () => {
@@ -197,5 +208,103 @@ describe("kurs: filialda qrup / fərdi tərkib yazısı", () => {
     const src = fs.readFileSync("controllers/courseComposer.js", "utf8");
     expect(src).toContain("groupLabel: b.pricing?.groupLabel || undefined,");
     expect(src).toContain('groupLabel: p.groupLabel || "",');
+  });
+});
+
+describe("kanal təsnifatı — tapşırıqdakı ardıcıllıq", () => {
+  const cases = [
+    // 1. Google Ads
+    [{ gclid: "x" }, "google-ads"],
+    [{ gbraid: "x" }, "google-ads"],
+    [{ wbraid: "x" }, "google-ads"],
+    [{ source: "google", medium: "ppc" }, "google-ads"],
+    [{ source: "google", medium: "paid" }, "google-ads"],
+    // gclid UTM-dən üstündür (səhv UTM yazılsa belə)
+    [{ gclid: "x", source: "newsletter", medium: "email" }, "google-ads"],
+    // 2. Meta reklamı — yalnız ödənişli medium ilə
+    [{ source: "fb", medium: "paid" }, "meta-ads"],
+    [{ source: "ig", medium: "cpc" }, "meta-ads"],
+    [{ source: "instagram", medium: "paid_social" }, "meta-ads"],
+    // fbclid TƏK BAŞINA reklam deyil (adi paylaşımda da olur)
+    [{ fbclid: "x" }, "social"],
+    [{ fbclid: "x", referrerHost: "l.instagram.com" }, "social"],
+    // 3. Digər ödənişli
+    [{ ttclid: "x" }, "paid-other"],
+    [{ msclkid: "x" }, "paid-other"],
+    [{ source: "tiktok", medium: "cpc" }, "paid-other"],
+    // 4. Qalan UTM
+    [{ source: "newsletter", medium: "email" }, "email"],
+    [{ source: "yay", medium: "qisa-link" }, "short-link"],
+    [{ source: "partner" }, "campaign"],
+    // 5–7. Referer
+    [{ referrerHost: "google.com" }, "organic"],
+    [{ referrerHost: "bing.com" }, "organic"],
+    [{ referrerHost: "yandex.ru" }, "organic"],
+    [{ referrerHost: "l.instagram.com" }, "social"],
+    [{ referrerHost: "lm.facebook.com" }, "social"],
+    [{ referrerHost: "t.co" }, "social"],
+    [{ referrerHost: "linkedin.com" }, "social"],
+    [{ referrerHost: "edu.gov.az" }, "referral"],
+    // 8. Heç nə
+    [{ landing: "/" }, "direct"],
+  ];
+  for (const [input, expected] of cases) {
+    it(`${JSON.stringify(input)} → ${expected}`, () => {
+      expect(classifyChannel(input)).toBe(expected);
+    });
+  }
+});
+
+describe("müraciətdə ilk və son toxunuş", () => {
+  it("{ first, last } → son toxunuş panelə, ilk ayrıca", () => {
+    const r = leadAttributionFromBody({
+      first: { gclid: "AD1", landing: "/", ts: Date.now() - 864e5 },
+      last: { referrerHost: "google.com", landing: "/kurslar", ts: Date.now() },
+    });
+    expect(r.attribution.channel).toBe("organic");
+    expect(r.firstTouch).toMatchObject({ channel: "google-ads", gclid: "AD1" });
+  });
+
+  it("yalnız birbaşa ilk gəliş → «Birbaşa»", () => {
+    const r = leadAttributionFromBody({ first: { landing: "/", ts: Date.now() } });
+    expect(r.attribution.channel).toBe("direct");
+  });
+
+  it("köhnə keşlənmiş səhifənin düz formatı da qəbul olunur", () => {
+    expect(leadAttributionFromBody({ gclid: "x" }).attribution.channel).toBe("google-ads");
+  });
+
+  it("göndərilməyibsə heç nə yazılmır", () => {
+    expect(leadAttributionFromBody(undefined)).toEqual({});
+  });
+
+  it("modeldə firstTouch və yeni klik kodları var", () => {
+    for (const f of ["firstTouch.channel", "attribution.gbraid", "attribution.wbraid", "attribution.fbclid", "attribution.matchtype", "attribution.device"]) {
+      expect(Lead.schema.path(f), f).toBeTruthy();
+    }
+    expect(ATTRIBUTION_CHANNELS).toContain("legacy");
+  });
+});
+
+describe("köhnə müraciətlərin bərpası", () => {
+  it("ziyarət mənbəyi → kanal", () => {
+    expect(channelFromVisitSource("birbaşa")).toBe("direct");
+    expect(channelFromVisitSource("google-ads")).toBe("google-ads");
+    expect(channelFromVisitSource("instagram.com")).toBe("social");
+    expect(channelFromVisitSource("google")).toBe("organic");
+    expect(channelFromVisitSource("edu.az")).toBe("referral");
+    expect(channelFromVisitSource("newsletter")).toBe("campaign");
+    expect(channelFromVisitSource("")).toBeNull();
+  });
+
+  it("bərpa olunan qeyd «visit» kimi işarələnir, domen / utm ayrılır", () => {
+    expect(attributionFromVisit({ source: "instagram.com", ts: new Date() })).toMatchObject({ channel: "social", via: "visit", referrerHost: "instagram.com" });
+    expect(attributionFromVisit({ source: "partner", campaign: "yay" })).toMatchObject({ channel: "campaign", source: "partner", campaign: "yay" });
+  });
+
+  it("skript yalnız mənbəsiz müraciətə yazır", () => {
+    const src = fs.readFileSync("scripts/backfillLeadAttribution.js", "utf8");
+    expect(src).toContain('filter: { _id: p.id, "attribution.channel": { $exists: false } },');
+    expect(src).toContain('const APPLY = process.argv.includes("--apply");');
   });
 });

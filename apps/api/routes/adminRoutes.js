@@ -61,6 +61,7 @@ AdminRouter.put("/ad-campaigns", requireSection("leads"), writeRateLimiter, lead
 // Müraciətlərin Excel ixracı — bölmə yoxlaması controller-dədir (leads /
 // leads-abroad, siyahı ilə eyni). Generic /:resource/:id-dən ƏVVƏL olmalıdır.
 AdminRouter.get("/leads/export", adminController.exportLeads);
+AdminRouter.get("/leads/channel-summary", adminController.leadChannelSummary);
 
 // Course composer — select lists + atomic course-with-timetable create/edit.
 // Must precede the generic /:resource matcher (otherwise "lookups"/"full"
