@@ -304,7 +304,12 @@ function ActiveSwitch({ checked, onChange }) {
 // `localized` — çoxdilli sahələr olan formalarda başlıqda qlobal AZ/EN/RU dil
 // düyməsini göstərir; bütün LocalizedInput/Editor həmin aktiv dili paylaşır.
 // `active` + `onActiveChange` — verilsə aşağı paneldə «Aktiv / Deaktiv» açarı.
-export function Overlay({ title, subtitle, onClose, onSave, saving, error, wide, preview, localized, active, onActiveChange, children }) {
+/**
+ * `fullscreen` — bütün ekranı tutan redaktor (böyük formalar, məs. kurs).
+ * `tabs` — [{ key, label, count? }]; `tab` / `onTabChange` ilə idarə olunur.
+ * Tablar başlığın altında sabit durur, məzmun öz-özünə sürüşür.
+ */
+export function Overlay({ title, subtitle, onClose, onSave, saving, error, wide, fullscreen, tabs, tab, onTabChange, preview, localized, active, onActiveChange, children }) {
   const [showPreview, setShowPreview] = useState(false);
   const [dirty, setDirty] = useState(false);
   const markDirty = useCallback(() => setDirty(true), []);
@@ -343,14 +348,18 @@ export function Overlay({ title, subtitle, onClose, onSave, saving, error, wide,
       <div
         role="dialog"
         aria-modal="true"
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        className={`fixed inset-0 z-50 flex items-center justify-center bg-black/50 ${fullscreen ? "" : "p-4"}`}
         onMouseDown={(e) => { downOnBackdrop.current = e.target === e.currentTarget; }}
         onClick={(e) => {
           if (e.target === e.currentTarget && downOnBackdrop.current) requestClose();
           downOnBackdrop.current = false;
         }}
       >
-        <div className={`flex max-h-[92vh] w-full ${wide ? "max-w-4xl" : "max-w-2xl"} flex-col overflow-hidden rounded-2xl bg-white shadow-2xl`}>
+        <div
+          className={`flex w-full flex-col overflow-hidden bg-white shadow-2xl ${
+            fullscreen ? "h-full" : `max-h-[92vh] rounded-2xl ${wide ? "max-w-4xl" : "max-w-2xl"}`
+          }`}
+        >
           <div className="flex items-center justify-between gap-4 border-b border-gray-100 px-6 py-4">
             <div className="min-w-0">
               <h2 className="truncate text-base font-bold text-gray-900">{title}</h2>
@@ -365,7 +374,32 @@ export function Overlay({ title, subtitle, onClose, onSave, saving, error, wide,
               <GlobalAiBar />
             </div>
           )}
-          <div className="flex-1 space-y-6 overflow-auto p-6" onInput={onFieldEvent} onChange={onFieldEvent}>{children}</div>
+          {tabs?.length > 0 && (
+            <div role="tablist" aria-label={title} className="flex gap-1 overflow-x-auto border-b border-gray-100 px-4">
+              {tabs.map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === t.key}
+                  onClick={() => onTabChange?.(t.key)}
+                  className={`-mb-px flex-none border-b-2 px-4 py-3 text-sm font-semibold transition ${
+                    tab === t.key ? "border-[#00157A] text-[#00157A]" : "border-transparent text-gray-500 hover:text-gray-800"
+                  }`}
+                >
+                  {t.label}
+                  {t.count != null && (
+                    <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[11px] ${tab === t.key ? "bg-[#00157A] text-white" : "bg-gray-100 text-gray-500"}`}>
+                      {t.count}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="flex-1 overflow-auto p-6" onInput={onFieldEvent} onChange={onFieldEvent}>
+            <div className={`space-y-6 ${fullscreen ? "mx-auto max-w-5xl" : ""}`}>{children}</div>
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-6 py-4">
             <div className="flex flex-wrap items-center gap-3">
               {onActiveChange && (

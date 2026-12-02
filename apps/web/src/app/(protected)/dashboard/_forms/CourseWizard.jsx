@@ -111,6 +111,9 @@ export function CourseWizard({ item, onClose }) {
   // «Qısa məlumat» kartı və FAQ — modeldə çoxdan var, saytda görünür, amma
   // formada sahəsi yox idi: paneldən dəyişmək mümkün deyildi.
   const [info, setInfo] = useState([]);
+  // Tam ekran redaktorun tabı. Gizli tablar DOM-da qalır (hidden) — yazılan
+  // mətn və redaktorun vəziyyəti tab dəyişəndə itmir.
+  const [tab, setTab] = useState("esas");
   const [faq, setFaq] = useState([]);
   const [rows, setRows] = useState([]);
   const [error, setError] = useState("");
@@ -165,7 +168,11 @@ export function CourseWizard({ item, onClose }) {
 
   const save = async () => {
     setError("");
-    if (!course.category) return setError("Kateqoriya seçin");
+    // Səhv sahə başqa tabdadırsa ora keçilir — xəta görünməyən yerdə qalmasın.
+    if (!course.category) {
+      setTab("esas");
+      return setError("Kateqoriya seçin");
+    }
 
     const guard = await confirmLocalized([
       { label: "Kurs adı", value: course.title, required: true },
@@ -175,7 +182,10 @@ export function CourseWizard({ item, onClose }) {
       { label: "Məzmun", value: contentHtml },
     ]);
     if (!guard.ok) {
-      if (guard.error) setError(guard.error);
+      if (guard.error) {
+        setError(guard.error);
+        if (!locAz(course.title)) setTab("esas");
+      }
       return;
     }
 
@@ -297,9 +307,18 @@ export function CourseWizard({ item, onClose }) {
       active={course.isActive}
       onActiveChange={(v) => patchCourse({ isActive: v })}
       localized
-      wide
-      title={editingId ? "Kursu redaktə et" : "Yeni kurs"}
-      subtitle="Kurs məlumatı → müəllimlər → filiallar və qiymət"
+      fullscreen
+      tabs={[
+        { key: "esas", label: "Əsas məlumat" },
+        { key: "mezmun", label: "Məzmun" },
+        { key: "kart", label: "Qısa məlumat və FAQ", count: info.length + faq.length },
+        { key: "qiymet", label: "Filiallar və qiymət", count: rows.length },
+        { key: "seo", label: "SEO" },
+      ]}
+      tab={tab}
+      onTabChange={setTab}
+      title={editingId ? `Kursu redaktə et${locAz(course.title) ? ` — ${locAz(course.title)}` : ""}` : "Yeni kurs"}
+      subtitle="Tablar arasında keçəndə yazdıqlarınız itmir — «Yadda saxla» hamısını birlikdə saxlayır."
       onClose={onClose}
       onSave={save}
       saving={saving}
@@ -310,6 +329,7 @@ export function CourseWizard({ item, onClose }) {
         <p className="text-sm text-gray-500">Yüklənir…</p>
       ) : (
         <>
+          <div hidden={tab !== "esas"} className="space-y-6">
           {/* ── Course basics ── */}
           <section className="space-y-4">
             <SectionTitle>Kurs məlumatı</SectionTitle>
@@ -349,6 +369,9 @@ export function CourseWizard({ item, onClose }) {
             </div>
           </section>
 
+          </div>
+
+          <div hidden={tab !== "kart"} className="space-y-6">
           {/* ── Qısa məlumat kartı ── */}
           <section className="space-y-4">
             <SectionTitle right={<AddButton onClick={() => setInfo((rs) => [...rs, { label: toLoc(""), value: toLoc("") }])}>Sətir əlavə et</AddButton>}>
@@ -382,6 +405,9 @@ export function CourseWizard({ item, onClose }) {
             ))}
           </section>
 
+          </div>
+
+          <div hidden={tab !== "mezmun"} className="space-y-6">
           {/* ── Məzmun ── */}
           <section className="space-y-4">
             <SectionTitle>Məzmun</SectionTitle>
@@ -390,6 +416,9 @@ export function CourseWizard({ item, onClose }) {
             </Field>
           </section>
 
+          </div>
+
+          <div hidden={tab !== "qiymet"} className="space-y-6">
           {/* ── Branches + pricing ── */}
           <section className="space-y-4">
             <SectionTitle
@@ -440,12 +469,16 @@ export function CourseWizard({ item, onClose }) {
             ))}
           </section>
 
+          </div>
+
+          <div hidden={tab !== "seo"} className="space-y-6">
           {/* ── SEO ── */}
           <SeoFields
             value={seo}
             onChange={setSeo}
             context={{ kind: "dil kursu", title: course.title, body: [course.h1, course.lead, course.excerpt, contentHtml] }}
           />
+          </div>
         </>
       )}
     </Overlay>
