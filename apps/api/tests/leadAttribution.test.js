@@ -169,3 +169,22 @@ describe("marketinq hesabatları", () => {
     expect(model).toMatch(/if \(this\.status === "enrolled"\) \{\s*if \(!this\.enrolledAt\) this\.enrolledAt = new Date\(\);/);
   });
 });
+
+describe("kurs: filialda format söndürülə bilər", () => {
+  it("modeldə hideGroup / hideIndividual var, «…-dan AZN» söndürüləni saymır", async () => {
+    const { Course } = await import("#models");
+    expect(Course.schema.path("pricing").schema.path("hideIndividual")).toBeTruthy();
+    expect(Course.schema.path("pricing").schema.path("hideGroup")).toBeTruthy();
+    const c = new Course({ pricing: [
+      { branch: "6a985ba5881477a2a7a7f4d5", group: { day: 50 }, hideGroup: true },
+      { branch: "6a985ba5881477a2a7a7f4d6", group: { day: 80 } },
+    ] });
+    expect(c.priceFrom).toBe(80);
+  });
+
+  it("kurs sihirbazı bayraqları yazır və geri qaytarır", () => {
+    const src = fs.readFileSync("controllers/courseComposer.js", "utf8");
+    expect(src).toContain("hideIndividual: Boolean(b.pricing?.hideIndividual),");
+    expect(src).toContain("hideIndividual: Boolean(p.hideIndividual),");
+  });
+});

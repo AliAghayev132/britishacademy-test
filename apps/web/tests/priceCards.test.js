@@ -38,3 +38,24 @@ describe("qiymətlər səhifəsi", () => {
     expect(page).not.toContain("Axşam qrupları niyə baha olur?");
   });
 });
+
+describe("filialda format söndürülə bilər (məs. danışıq klubunda fərdi yoxdur)", () => {
+  const wizard = fs.readFileSync("src/app/(protected)/dashboard/_forms/CourseWizard.jsx", "utf8");
+  const prices = fs.readFileSync("src/app/(public)/kurslar/qiymetler/page.js", "utf8");
+
+  it("kurs formasında hər filial üçün «Qrup dərsi var» / «Fərdi dərs var»", () => {
+    expect(wizard).toContain('label="Qrup dərsi var"');
+    expect(wizard).toContain('label="Fərdi dərs var"');
+    expect(wizard).toContain("hideIndividual: !!r.pricing.hideIndividual,");
+  });
+
+  it("kartda söndürülmüş və ya qiyməti yazılmamış format göstərilmir", () => {
+    expect(cards).toContain("const showGroup = !p.hideGroup && hasPrice(p.group);");
+    expect(cards).toContain("const showIndividual = !p.hideIndividual && hasPrice(p.individual);");
+    expect(cards).toContain("{(showGroup || showIndividual) && (");
+  });
+
+  it("qiymətlər cədvəli söndürülmüş formatı hesablamır", () => {
+    expect(prices).toContain(".filter((p) => !p?.[hidden])");
+  });
+});

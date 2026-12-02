@@ -114,7 +114,9 @@ export async function generateMetadata() {
 
 /** Filiallar üzrə [min, max]; qiymət yoxdursa null. */
 function priceRange(course, kind, time) {
+  const hidden = kind === "group" ? "hideGroup" : "hideIndividual";
   const values = (course.pricing || [])
+    .filter((p) => !p?.[hidden]) // filialda bu format təklif olunmur
     .map((p) => p?.[kind]?.[time])
     .filter((v) => typeof v === "number" && v > 0);
   if (!values.length) return null;

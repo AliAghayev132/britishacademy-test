@@ -177,7 +177,7 @@ export default async function BranchPage({ params }) {
   const courses = (courseData?.courses || [])
     .map((course) => {
       const row = (course.pricing || []).find((p) => String(p?.branch?._id || p?.branch) === String(b._id));
-      return row ? { course, from: row.group?.day || row.group?.evening || null } : null;
+      return row ? { course, from: row.hideGroup ? null : row.group?.day || row.group?.evening || null } : null;
     })
     .filter(Boolean);
 

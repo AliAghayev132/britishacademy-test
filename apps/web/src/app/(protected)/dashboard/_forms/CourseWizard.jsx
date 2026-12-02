@@ -67,7 +67,7 @@ const emptyCourse = () => ({
 
 const emptyRow = (branch = "") => ({
   branch,
-  pricing: { group: { day: "", evening: "" }, individual: { day: "", evening: "" }, note: "" },
+  pricing: { group: { day: "", evening: "" }, individual: { day: "", evening: "" }, note: "", hideGroup: false, hideIndividual: false },
 });
 
 /** Lokallaşdırılmış dəyərin hansısa dilində mətn varmı? */
@@ -142,6 +142,8 @@ export function CourseWizard({ item, onClose }) {
           group: { day: r.pricing?.group?.day ?? "", evening: r.pricing?.group?.evening ?? "" },
           individual: { day: r.pricing?.individual?.day ?? "", evening: r.pricing?.individual?.evening ?? "" },
           note: r.pricing?.note || "",
+          hideGroup: Boolean(r.pricing?.hideGroup),
+          hideIndividual: Boolean(r.pricing?.hideIndividual),
         },
       })),
     );
@@ -213,6 +215,8 @@ export function CourseWizard({ item, onClose }) {
           group: { day: num(r.pricing.group.day), evening: num(r.pricing.group.evening) },
           individual: { day: num(r.pricing.individual.day), evening: num(r.pricing.individual.evening) },
           note: r.pricing.note || undefined,
+          hideGroup: !!r.pricing.hideGroup,
+          hideIndividual: !!r.pricing.hideIndividual,
         },
       })),
     };
@@ -412,13 +416,23 @@ export function CourseWizard({ item, onClose }) {
 
                 {/* pricing */}
                 <div className="rounded-lg bg-gray-50 p-3">
-                  <div className="mb-2 text-xs font-bold uppercase tracking-wide text-gray-500">Qiymət (AZN/ay)</div>
-                  <div className="grid grid-cols-4 gap-3">
-                    <Field label="Qrup · gündüz"><NumberInput value={r.pricing.group.day} onChange={(e) => patchPricing(ri, "group", "day", e.target.value)} /></Field>
-                    <Field label="Qrup · axşam"><NumberInput value={r.pricing.group.evening} onChange={(e) => patchPricing(ri, "group", "evening", e.target.value)} /></Field>
-                    <Field label="Fərdi · gündüz"><NumberInput value={r.pricing.individual.day} onChange={(e) => patchPricing(ri, "individual", "day", e.target.value)} /></Field>
-                    <Field label="Fərdi · axşam"><NumberInput value={r.pricing.individual.evening} onChange={(e) => patchPricing(ri, "individual", "evening", e.target.value)} /></Field>
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+                    <div className="text-xs font-bold uppercase tracking-wide text-gray-500">Qiymət (AZN/ay)</div>
+                    {/* Bu filialda təklif olunmayan format saytda göstərilmir. */}
+                    <div className="flex flex-wrap gap-5">
+                      <Toggle checked={!r.pricing.hideGroup} onChange={(v) => patchRow(ri, { pricing: { ...r.pricing, hideGroup: !v } })} label="Qrup dərsi var" />
+                      <Toggle checked={!r.pricing.hideIndividual} onChange={(v) => patchRow(ri, { pricing: { ...r.pricing, hideIndividual: !v } })} label="Fərdi dərs var" />
+                    </div>
                   </div>
+                  <div className="grid grid-cols-4 gap-3">
+                    {!r.pricing.hideGroup && <Field label="Qrup · gündüz"><NumberInput value={r.pricing.group.day} onChange={(e) => patchPricing(ri, "group", "day", e.target.value)} /></Field>}
+                    {!r.pricing.hideGroup && <Field label="Qrup · axşam"><NumberInput value={r.pricing.group.evening} onChange={(e) => patchPricing(ri, "group", "evening", e.target.value)} /></Field>}
+                    {!r.pricing.hideIndividual && <Field label="Fərdi · gündüz"><NumberInput value={r.pricing.individual.day} onChange={(e) => patchPricing(ri, "individual", "day", e.target.value)} /></Field>}
+                    {!r.pricing.hideIndividual && <Field label="Fərdi · axşam"><NumberInput value={r.pricing.individual.evening} onChange={(e) => patchPricing(ri, "individual", "evening", e.target.value)} /></Field>}
+                  </div>
+                  {r.pricing.hideGroup && r.pricing.hideIndividual && (
+                    <p className="text-xs text-amber-600">Hər iki format söndürülüb — kartda yalnız filial adı və qeyd görünəcək.</p>
+                  )}
                   <Field label="Qeyd" info="3 dildə — qiymətə dair əlavə qeyd (məs. endirim)" className="mt-3"><LocalizedInput value={r.pricing.note} onChange={(v) => patchRow(ri, { pricing: { ...r.pricing, note: v } })} /></Field>
                 </div>
 

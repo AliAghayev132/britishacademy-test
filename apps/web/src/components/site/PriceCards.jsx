@@ -29,37 +29,51 @@ function CustomPricing({ course }) {
   );
 }
 
+/** Formatın heç olmasa bir qiyməti varmı? Boş sütun göstərilməsin. */
+const hasPrice = (x) => [x?.day, x?.evening].some((v) => typeof v === "number" && v > 0);
+
+/** Qiymət xanası; həmin vaxt üçün qiymət yoxdursa «—». */
+function PriceCell({ v }) {
+  const t = useT();
+  return <td>{typeof v === "number" && v > 0 ? <>{v} <i>{t("svc.perMonth")}</i></> : "—"}</td>;
+}
+
 function BranchPriceCard({ p, cc }) {
   const t = useT();
   const locale = useLocale();
   const b = p.branch;
+  // Sütun göstərilir: admin söndürməyibsə VƏ qiyməti yazılıbsa.
+  const showGroup = !p.hideGroup && hasPrice(p.group);
+  const showIndividual = !p.hideIndividual && hasPrice(p.individual);
   return (
     <div className="ba-pricecard" style={{ "--c": cc }}>
       <div className="ba-pricecard-head">
         <span className="ba-pricecard-name">{b?.name}</span>
         <span className="ba-pricecard-addr">{b?.address}{b?.metro ? ` · ${metroLabel(b.metro, locale)}` : ""}</span>
       </div>
-      <table className="ba-ptable">
-        <thead>
-          <tr>
-            <th scope="col"><span className="ba-sr">{t("price.time")}</span></th>
-            <th scope="col">{t("price.groupLabel")} <span>{t("price.group")}</span></th>
-            <th scope="col">{t("price.individual")} <span>{t("price.onePerson")}</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row">{t("price.day")} <span>09:00–17:00</span></th>
-            <td>{p.group?.day} <i>{t("svc.perMonth")}</i></td>
-            <td>{p.individual?.day} <i>{t("svc.perMonth")}</i></td>
-          </tr>
-          <tr>
-            <th scope="row">{t("price.evening")} <span>{t("price.afterEvening")}</span></th>
-            <td>{p.group?.evening} <i>{t("svc.perMonth")}</i></td>
-            <td>{p.individual?.evening} <i>{t("svc.perMonth")}</i></td>
-          </tr>
-        </tbody>
-      </table>
+      {(showGroup || showIndividual) && (
+        <table className="ba-ptable">
+          <thead>
+            <tr>
+              <th scope="col"><span className="ba-sr">{t("price.time")}</span></th>
+              {showGroup && <th scope="col">{t("price.groupLabel")} <span>{t("price.group")}</span></th>}
+              {showIndividual && <th scope="col">{t("price.individual")} <span>{t("price.onePerson")}</span></th>}
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">{t("price.day")} <span>09:00–17:00</span></th>
+              {showGroup && <PriceCell v={p.group?.day} />}
+              {showIndividual && <PriceCell v={p.individual?.day} />}
+            </tr>
+            <tr>
+              <th scope="row">{t("price.evening")} <span>{t("price.afterEvening")}</span></th>
+              {showGroup && <PriceCell v={p.group?.evening} />}
+              {showIndividual && <PriceCell v={p.individual?.evening} />}
+            </tr>
+          </tbody>
+        </table>
+      )}
       {/* Filial üzrə qeyd (admin: kurs → filiallar və qiymət → «Qeyd»). Əvvəl
           saxlanılırdı, amma kartda göstərilmirdi. Sətir sonları qorunur. */}
       {p.note && <p className="ba-pricecard-note">{p.note}</p>}

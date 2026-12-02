@@ -37,6 +37,11 @@ const branchPriceSchema = new Schema(
       evening: { type: Number, min: 0 },
     },
     note: localizedField(),
+    // Filialda bu format TƏKLİF OLUNMUR — kartda sütun göstərilmir, qiyməti
+    // hesablara («…-dan AZN», qiymətlər cədvəli) düşmür. Məs. danışıq klubunda
+    // bəzi filiallarda fərdi dərs yoxdur.
+    hideGroup: { type: Boolean, default: false },
+    hideIndividual: { type: Boolean, default: false },
   },
   { _id: false },
 );
@@ -119,6 +124,7 @@ courseSchema.virtual("url").get(function () {
 /** Cheapest advertised group price — used for "from X AZN" badges. */
 courseSchema.virtual("priceFrom").get(function () {
   const values = (this.pricing || [])
+    .filter((p) => !p?.hideGroup)
     .map((p) => p?.group?.day)
     .filter((v) => typeof v === "number" && v > 0);
   return values.length ? Math.min(...values) : null;

@@ -26,6 +26,8 @@ function toPricing(branches) {
       group: b.pricing?.group || {},
       individual: b.pricing?.individual || {},
       note: b.pricing?.note || undefined,
+      hideGroup: Boolean(b.pricing?.hideGroup),
+      hideIndividual: Boolean(b.pricing?.hideIndividual),
     }));
 }
 
@@ -80,7 +82,13 @@ const getCourseFull = asyncHandler(async (req, res) => {
 
   const branches = (course.pricing || []).map((p) => ({
     branch: String(p.branch),
-    pricing: { group: p.group || {}, individual: p.individual || {}, note: p.note || "" },
+    pricing: {
+      group: p.group || {},
+      individual: p.individual || {},
+      note: p.note || "",
+      hideGroup: Boolean(p.hideGroup),
+      hideIndividual: Boolean(p.hideIndividual),
+    },
   }));
 
   ok(res, { course, branches });
